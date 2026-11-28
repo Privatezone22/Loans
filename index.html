@@ -240,7 +240,7 @@ const PdfLib=(function(){
       this.circle(64,48,24,ACC);this.poly([[56,62],[66,40],[76,62]],[.78,.87,1]);this.poly([[46,62],[58,36],[70,62]],W);
       this.text(this.brand||'',100,46,{size:22,bold:true,color:W,max:260});this.text('PRESTAMOS PERSONALES',100,62,{size:7.5,color:L});
       this.text(title,570,38,{size:13,bold:true,color:W,align:'r'});this.text(sub,570,53,{size:8.5,color:L,align:'r',max:250});this.text(right,570,67,{size:8.5,color:L,align:'r'});if(right2)this.text(right2,570,81,{size:9,bold:true,color:W,align:'r'});this.top=118}
-    keys(items){const n=items.length,w=(528-10*(n-1))/n;items.forEach((it,i)=>{const x=42+i*(w+10);this.rect(x,this.top,w,50,[.94,.955,.985]);this.rect(x,this.top,3.5,50,ACC);this.text(String(it[0]).toUpperCase(),x+14,this.top+16,{size:7,bold:true,color:GRAY});this.text(it[1],x+14,this.top+38,{size:14,bold:true,color:NAVY,max:w-20})});this.top+=68}
+    keys(items){const n=items.length,w=(528-10*(n-1))/n;items.forEach((it,i)=>{const x=42+i*(w+10);this.rect(x,this.top,w,54,[.94,.955,.985]);this.rect(x,this.top,3.5,54,ACC);this.text(String(it[0]).toUpperCase(),x+14,this.top+16,{size:7,bold:true,color:GRAY});this.text(it[1],x+14,this.top+(it[2]?34:39),{size:15,bold:true,color:NAVY,max:w-20});if(it[2])this.text(it[2],x+14,this.top+46,{size:8,color:GRAY,max:w-20})});this.top+=72}
     details(lt,left,rt,right){const rh=13.5,n=Math.max(left.length,right.length),colw=256;
       this.need(n*rh+30);[[lt,left,42],[rt,right,314]].forEach(([title,rows,x])=>{this.text(title,x,this.top+9,{size:8.5,bold:true,color:NAVY});this.line(x,x+colw,this.top+13,RULE,.8);
         rows.forEach((r,i)=>{const y=this.top+14+(i+1)*rh;this.text(r[0],x,y-3.5,{size:8,color:GRAY});this.text(r[1],x+colw,y-3.5,{size:8.8,bold:true,align:'r',max:colw-120});this.line(x,x+colw,y,[.92,.93,.95],.4)})});
@@ -316,7 +316,11 @@ function moneyify(){try{const root=document.getElementById('app');if(!root)retur
     pd.set.call(inp,fmtMI(cur));
     inp.addEventListener('input',()=>{const raw=pd.get.call(inp),pos=inp.selectionStart||0,dl=raw.slice(0,pos).replace(/[^\d.]/g,'').length,f=fmtMI(raw);if(f!==raw){pd.set.call(inp,f);let c=0,k=0;while(k<f.length&&c<dl){if(/[\d.]/.test(f[k]))c++;k++}try{inp.setSelectionRange(k,k)}catch(e){}}});
     const w=document.createElement('span');w.className='mw';const m=getComputedStyle(inp).margin;w.style.margin=m;inp.style.margin='0';inp.parentNode.insertBefore(w,inp);w.appendChild(inp);const d=document.createElement('b');d.textContent='$';w.appendChild(d)})}catch(e){}}
-function render(){
+function rawBackup(){try{const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.indexOf('prestamos-')===0)d[k]=localStorage.getItem(k)}const blob=new Blob([JSON.stringify(d)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='loans-rescue-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click()}catch(e){alert('Could not save: '+e.message)}}
+function showFatal(e){try{const m=document.getElementById('app')||document.body,t=String(e&&e.message||e),s=String(e&&e.stack||'').split('\n').slice(0,3).join(' | ');m.innerHTML='<div style="padding:22px"><h2>Something went wrong</h2><p>Your loans are safe on this phone. Please send this message to Claude:</p><p style="background:#000;color:#fff;padding:10px;border-radius:8px;word-break:break-word;font-size:13px">'+t.replace(/</g,'&lt;')+'<br>'+s.replace(/</g,'&lt;').slice(0,300)+'</p><p><button class="btn" onclick="location.reload()">Reload</button> <button class="btn sec" onclick="rawBackup()">Save my data</button></p></div>';const n=document.getElementById('nav');if(n)n.innerHTML=''}catch(_){}}
+window.addEventListener('error',ev=>showFatal(ev.error||ev.message));window.addEventListener('unhandledrejection',ev=>showFatal(ev.reason));
+function render(){try{render0()}catch(e){showFatal(e)}}
+function render0(){
   const v=view.n;$('#app').innerHTML=v==='pick'?pick():v==='more'?more():v==='insights'?insights():v==='sec'?secPage(view.id):v==='manage'?manage():v==='sources'?srcView():v==='dash'?dash():v==='new'?newForm():v==='qnew'?qForm():v==='cnew'?cForm():v==='detail'?detail(view.id):v==='edit'?editView(view.id):v==='epay'?payEdit(view.id):home();
   moneyify();
   if(v==='new')wireNew();if(v==='qnew')wireQ();if(v==='cnew')wireC();if(v==='edit')wireEdit();if(v==='new'||v==='qnew'||v==='cnew')wireWarn();if(v==='qnew')wireDraft($('#qf'),'qnew');if(v==='cnew')wireDraft($('#cf'),'cnew');
@@ -772,7 +776,7 @@ function buildStatement(l){
     if(rec.length)d.table([{h:'Fecha',w:200},{h:'Monto',w:150,a:'r'}],rec.map(x=>[x.date?fdE(x.date):'Sin fecha',$(x.amount)]));else d.note('Todavía no hay pagos registrados.');
   }else if(l.type==='card'){
     const I=l.installments,paid=r2(I.filter(x=>x.paid).reduce((a,x)=>a+x.amount,0));
-    d.keys([['Saldo pendiente',$(s.bal)],['Próximo pago',s.cur?nx+' - '+$((I.find(x=>!x.paid)||{amount:0}).amount):'-'],['Pagado a la fecha',$(paid)]]);
+    d.keys([['Saldo pendiente',$(s.bal)],(s.cur?['Próximo pago',$((I.find(x=>!x.paid)||{amount:0}).amount),'Vence '+nx]:['Próximo pago','-']),['Pagado a la fecha',$(paid)]]);
     d.details('Datos de la compra',[['Deudor',l.name],['Número de préstamo',num],['Fecha de compra',fdE(l.purchaseDate)],['Número de pagos',String(l.months)],['Pago mensual',$(l.fixed)]],'Resumen',[['Compra total',$(l.total)],['Saldo pendiente',$(s.bal)],['Estado',est]]);
     d.section('Pagos');
     d.table([{h:'No.',w:40},{h:'Fecha de pago',w:140},{h:'Monto',w:120,a:'r'},{h:'Estado',w:200}],I.map(x=>[String(x.n),fdE(x.due),$(x.amount),x.paid?'Pagado el '+fdE(x.paid):(x.due<t?'Atrasado':'Pendiente')]));
@@ -784,7 +788,7 @@ function buildStatement(l){
     d.table([{h:'Vencimiento',w:110},{h:'Monto',w:100,a:'r'},{h:'Pagado por mí',w:150},{h:'Reembolsado',w:150}],s.rows.slice().reverse().map(x=>[fdE(x.due),$(x.amount),x.billDate?fdE(x.billDate):(x.state==='repaid'?'Sí':'Pendiente'),x.paid?fdE(x.paid):'Pendiente']));
   }else{
     const pay=(l.payments||[]).slice().sort((a,b)=>a.date<b.date?-1:1);
-    d.keys([['Saldo de capital',$(s.bal)],['Próximo pago',s.cur?nx+' - '+$(s.cur.scheduledPayment):'-'],['Para liquidar hoy',$(E.payoffAmount(l,t))]]);
+    d.keys([['Saldo de capital',$(s.bal)],(s.cur?['Próximo pago',$(s.cur.scheduledPayment),'Vence '+nx]:['Próximo pago','-']),['Para liquidar hoy',$(E.payoffAmount(l,t))]]);
     d.details('Datos del préstamo',[['Deudor',l.name],['Número de préstamo',num],['Monto original',$(l.principal)],(l.termRate!=null?['Tasa de interés',r2(l.termRate)+'% por '+l.term+' meses']:['Tasa de interés anual',r2(l.annualRate*100)+'%']),['Pago mensual',$(l.payment)],['Fecha de inicio',fdE(l.startDate)]],'Resumen',[['Interés pagado',$(s.ip)],['Capital pagado',$(s.pp)],['Meses restantes',String(s.left)],['Liquidación estimada',s.end?fdE(s.end.due):'-'],['Interés total esperado',$(s.exp)],['Estado',est]]);
     d.section('Historial de pagos');
     if(pay.length)d.table([{h:'Fecha',w:130},{h:'Monto',w:120,a:'r'},{h:'Nota',w:270}],pay.map(x=>[fdE(x.date),$(x.amount),x.note||'']));else d.note('Todavía no hay pagos registrados.');
